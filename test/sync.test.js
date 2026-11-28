@@ -82,3 +82,8 @@ test('補傳本機紀錄：找出沒上傳過的、上傳成功後記錄，不�
   assert.ok(uploadedIds(s).has('L1') && uploadedIds(s).has('L2'));
   assert.equal(unsentLocal(s, local).length, 0, '上傳成功後不再列出');
 });
+test('未登入收到 401/403：標記被拒絕並說明原因（不再誤報為登入過期）', async () => {
+  const s = mem(); enqueue(s, obs('a401'));
+  const r = await flush(cfg, s, async () => res(401));
+  assert.equal(r.failed, 1); assert.match(outbox(s)[0].error, /schema\.sql/);
+});
