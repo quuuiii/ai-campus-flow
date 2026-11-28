@@ -59,7 +59,9 @@ export async function flush(cfg, storage, fetchImpl = globalThis.fetch, token = 
       });
       if (res.ok) { item.status = 'sent'; sent++; markUploaded(storage, item.id); continue; }
       const msg = (await res.text().catch(() => '')).slice(0, 200);
-      if (res.status === 401) item.error = '登入已過期，請重新登入（資料保留在佇列）';
+      // 有登入 token 的 401＝登入過期（保留重送）；沒登入的 401／403＝資料庫不允許匿名寫入（多半是 schema.sql 未更新），標記被拒絕並說明
+      if (res.status === 401 && token) item.error = '登入已過期，請重新登入（資料保留在佇列）';
+      else if ((res.status === 401 || res.status === 403) && !token) { item.status = 'failed'; item.error = '資料庫拒絕匿名上傳：請管理員到 Supabase 重跑最新的 schema.sql，或登入後再上傳'; }
       else if (res.status === 429 || res.status >= 500) item.error = res.status === 429 ? '回報太頻繁，稍後自動重送' : `伺服器錯誤 ${res.status}`;
       else { item.status = 'failed'; item.error = `資料被拒絕（${res.status}）${msg}`; }
     } catch { item.error = '目前離線，連線後自動重送'; break; }
