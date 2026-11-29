@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { FOOD } from '../src/data/food.js';
 import { PLACES } from '../src/data/places.js';
 
-const BACK = ["竹香自助餐","惟克美而美","哈堡堡","萊姆斯","達啵廚房","福泉豆花麵食店","飽咖咖","新福牛肉麵","街角216","迷路義麵屋","白鬍子平價牛排","馬爾波咖啡","歐姆萊斯","Daddy's Hamburg","Sidewalk人行道蔬食","Backdoor Café 胡思胡作","No.17 White House","麥克小姐早午餐","八方雲集","路易莎咖啡","108果汁"];
+const BACK = ["竹香快餐","惟克美而美","哈堡堡","萊姆斯","達啵廚房","福泉豆花","飽咖咖食堂","新福（紅油抄手）","街角216","迷路義麵屋","白鬍子平價牛排","馬爾波咖啡","歐姆萊斯","Daddy's Hamburg","Sidewalk人行道蔬食","Backdoor Café 胡思胡作","No.17 White House","麥克小姐早午餐","八方雲集","路易莎咖啡","108果汁"];
 const NIGHT = ["無敵蛋餅","來客餐坊","霸王香雞排","中央餐車雞排","小籠包","一億園","麥味登","粥王","川一品鍋","香煎小舖","早安美芝城","夠義式義大利麵","幸福廚房","傻師傅湯包"];
 const names = (a) => FOOD.filter((f) => f.area === a).map((f) => f.name);
 

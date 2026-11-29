@@ -4,13 +4,13 @@ const W = (sun, mon, tue, wed, thu, fri, sat) => [sun, mon, tue, wed, thu, fri, 
 const LUNCH_DINNER = (a, b, c, d) => [[a, b], [c, d]];
 export const HOURS_SOURCE = 'Google 地圖（團隊 2026-11-29 抄錄）';
 export const FOOD_HOURS = {
-  '竹香自助餐': { mapName: '竹香快餐', days: W([], ...Array(5).fill(LUNCH_DINNER('11:00', '13:30', '17:00', '18:30')), []) },
+  '竹香快餐': { days: W([], ...Array(5).fill(LUNCH_DINNER('11:00', '13:30', '17:00', '18:30')), []) },
   '惟克美而美': { days: W([], ...Array(6).fill([['05:30', '14:00']])) },
   '哈堡堡': { mapName: '哈堡堡輕食早午餐', days: W([['06:45', '14:00']], [['06:15', '13:30']], [['06:15', '13:30']], [], [['06:15', '13:30']], [['06:15', '13:30']], [['06:45', '14:00']]) },
   '達啵廚房': { mapName: '達啵廚房 Double 2 Kitchen', days: W([['11:00', '14:00']], ...Array(5).fill(LUNCH_DINNER('11:00', '14:00', '17:00', '20:30')), []) },
-  '福泉豆花麵食店': { mapName: '福泉豆花', days: W([], ...Array(6).fill([['11:30', '19:30']])) },
-  '飽咖咖': { mapName: '飽咖咖食堂', days: W([], ...Array(4).fill(LUNCH_DINNER('11:30', '14:00', '17:00', '20:00')), [], []) },
-  '新福牛肉麵': { mapName: '新福（紅油抄手）', days: W([], ...Array(5).fill(LUNCH_DINNER('11:30', '14:00', '17:00', '21:00')), []) },
+  '福泉豆花': { days: W([], ...Array(6).fill([['11:30', '19:30']])) },
+  '飽咖咖食堂': { days: W([], ...Array(4).fill(LUNCH_DINNER('11:30', '14:00', '17:00', '20:00')), [], []) },
+  '新福（紅油抄手）': { days: W([], ...Array(5).fill(LUNCH_DINNER('11:30', '14:00', '17:00', '21:00')), []) },
   '街角216': { days: W([], ...Array(5).fill(LUNCH_DINNER('11:00', '14:00', '16:30', '20:00')), []) },
   '迷路義麵屋': { days: W([], ...Array(6).fill(LUNCH_DINNER('11:30', '14:00', '17:00', '20:00'))) },
   '歐姆萊斯': { days: W(...Array(6).fill(LUNCH_DINNER('11:30', '14:00', '17:00', '20:30')), []) },

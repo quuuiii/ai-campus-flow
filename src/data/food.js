@@ -2,14 +2,14 @@
 // 已移除的店家請勿重新加入。
 export const FOOD_CATEGORIES = ['全部', '早餐早午餐', '便當簡餐', '麵食小吃', '西式', '日式', '素食', '炸物', '火鍋', '咖啡飲品'];
 export const FOOD = [
-  { area: "後門", name: "竹香自助餐", type: "便當", category: "便當簡餐" },
+  { area: "後門", name: "竹香快餐", type: "便當", category: "便當簡餐" },
   { area: "後門", name: "惟克美而美", type: "早餐", category: "早餐早午餐" },
   { area: "後門", name: "哈堡堡", type: "早午餐", category: "早餐早午餐" },
   { area: "後門", name: "萊姆斯", type: "早餐", category: "早餐早午餐" },
   { area: "後門", name: "達啵廚房", type: "簡餐", category: "便當簡餐" },
-  { area: "後門", name: "福泉豆花麵食店", type: "麵食甜品", category: "麵食小吃" },
-  { area: "後門", name: "飽咖咖", type: "簡餐", category: "便當簡餐" },
-  { area: "後門", name: "新福牛肉麵", type: "麵食", category: "麵食小吃" },
+  { area: "後門", name: "福泉豆花", type: "麵食甜品", category: "麵食小吃" },
+  { area: "後門", name: "飽咖咖食堂", type: "簡餐", category: "便當簡餐" },
+  { area: "後門", name: "新福（紅油抄手）", type: "麵食", category: "麵食小吃" },
   { area: "後門", name: "街角216", type: "簡餐", category: "便當簡餐" },
   { area: "後門", name: "迷路義麵屋", type: "義大利麵", category: "西式" },
   { area: "後門", name: "白鬍子平價牛排", type: "牛排", category: "西式" },
