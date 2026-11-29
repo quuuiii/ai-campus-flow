@@ -16,6 +16,6 @@ test('依台灣時間判斷今天是否營業', () => {
   assert.equal(hoursToday('惟克美而美', mon).open, true);
   assert.equal(hoursToday('哈堡堡', new Date('2026-12-02T04:00:00Z')).text, '今天休息'); // 週三
   assert.equal(hoursToday('歐姆萊斯', new Date('2026-12-05T04:00:00Z')).text, '今天休息'); // 週六
-  assert.equal(hoursToday('新福牛肉麵', new Date('2026-11-30T07:00:00Z')).open, false); // 週一 15:00 午休
-  assert.equal(hoursToday('新福牛肉麵', mon).text, '11:30–14:00、17:00–21:00');
+  assert.equal(hoursToday('新福（紅油抄手）', new Date('2026-11-30T07:00:00Z')).open, false); // 週一 15:00 午休
+  assert.equal(hoursToday('新福（紅油抄手）', mon).text, '11:30–14:00、17:00–21:00');
 });
