@@ -3,6 +3,7 @@ import { esc, fmtTW, downloadText, isoTW, DAYS } from '../util.js';
 import { ic } from '../icons.js';
 import { PLACES } from '../data/places.js';
 import { CAMPUS_LOCATIONS, LOCATION_KINDS, SOURCES } from '../data/locations.js';
+import { FOOD_HOURS, HOURS_SOURCE, hoursToday } from '../data/foodHours.js';
 import { FOOD, FOOD_CATEGORIES } from '../data/food.js';
 import { addObservation, deleteObservation, obsToCSV, importObservationsCSV } from '../store.js';
 import { sufficiency, obsPlaceId, MIN_SAMPLES, modelReport } from '../engine/crowd.js';
@@ -49,7 +50,7 @@ function locList() {
 function foodPane(area) {
   const all = FOOD.filter((f) => f.area === area);
   return `<section class="card"><div class="card-h"><h2>${ic('meal')}${area}美食 <small>${all.length} 間</small></h2></div>
-    <div class="banner warn" style="margin-bottom:12px">${ic('warn', 18)}<div>名單來自歷史資料，<b>營業狀態待確認</b>。這裡不提供價格、營業時間或評價，請以店家最新公告為準。</div></div>
+    <div class="banner warn" style="margin-bottom:12px">${ic('warn', 18)}<div>名單來自歷史資料。營業時間由團隊從 Google 地圖抄錄（2026-11-29），<b>沒有標示的店家營業時間未確認</b>；不提供價格或評價，請以店家最新公告為準。</div></div>
     <label class="f"><span class="sr">搜尋店家</span><input id="foodQ" type="search" placeholder="搜尋店名或類型" aria-label="搜尋店名或類型" value="${esc(q.food)}"></label>
     <div class="chips" role="group" aria-label="料理分類">${FOOD_CATEGORIES.map((c) => `<button data-fcat="${c}" aria-pressed="${q.fcat === c}">${c}</button>`).join('')}</div>
     <div id="foodList" data-area="${area}"></div></section>`;
@@ -57,7 +58,7 @@ function foodPane(area) {
 function foodList(area) {
   const k = q.food.trim().toLowerCase();
   const items = FOOD.filter((f) => f.area === area && (q.fcat === '全部' || f.category === q.fcat) && (!k || (f.name + f.type + f.category).toLowerCase().includes(k)));
-  return items.length ? `<p class="note" style="margin-bottom:4px">共 ${items.length} 間</p>` + items.map((f) => `<div class="li"><div class="li-main"><b>${esc(f.name)}</b><small>${esc(f.type)}</small><div class="pills" style="margin-top:6px"><i class="tag">${esc(f.category)}</i><i class="tag warn">營業狀態待確認</i></div></div><a class="icon-btn" href="${mapSearch('國立中央大學 ' + area + ' ' + f.name)}" target="_blank" rel="noopener noreferrer" aria-label="在地圖搜尋 ${esc(f.name)}">${ic('nav', 18)}</a></div>`).join('') : '<div class="empty">找不到符合的店家，試試其他關鍵字或分類。</div>';
+  return items.length ? `<p class="note" style="margin-bottom:4px">共 ${items.length} 間</p>` + items.map((f) => `<div class="li"><div class="li-main"><b>${esc(f.name)}</b><small>${esc(f.type)}</small><div class="pills" style="margin-top:6px"><i class="tag">${esc(f.category)}</i>${(() => { const h = hoursToday(f.name); return h ? `<i class="tag ${h.open ? 'ok' : ''}">${h.ranges.length ? (h.open ? '營業中' : '未營業') + ' · 今天 ' : ''}${esc(h.text)}</i>` : '<i class="tag warn">營業時間未確認</i>'; })()}</div>${FOOD_HOURS[f.name] ? `<small>來源：${esc(HOURS_SOURCE)}${FOOD_HOURS[f.name].mapName ? '（地圖名稱：' + esc(FOOD_HOURS[f.name].mapName) + '）' : ''}</small>` : ''}</div><a class="icon-btn" href="${mapSearch('國立中央大學 ' + area + ' ' + f.name)}" target="_blank" rel="noopener noreferrer" aria-label="在地圖搜尋 ${esc(f.name)}">${ic('nav', 18)}</a></div>`).join('') : '<div class="empty">找不到符合的店家，試試其他關鍵字或分類。</div>';
 }
 
 function crowdPane(ctx) {
