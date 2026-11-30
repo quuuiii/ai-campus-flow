@@ -1,16 +1,16 @@
-// 守門測試：餐廳清單鎖定為使用者修正後的版本（35 間：後門 21、宵夜街 14）。
+// 守門測試：餐廳清單鎖定為使用者修正後的版本（34 間：後門 20、宵夜街 14）。
 // 新增、刪除或改名都會讓此測試失敗，需有人明確更新快照。已刪除的店家不得被恢復。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FOOD } from '../src/data/food.js';
 import { PLACES } from '../src/data/places.js';
 
-const BACK = ["竹香快餐","惟克美而美","哈堡堡","萊姆斯","達啵廚房","福泉豆花","飽咖咖食堂","新福（紅油抄手）","街角216","迷路義麵屋","白鬍子平價牛排","馬爾波咖啡","歐姆萊斯","Daddy's Hamburg","Sidewalk人行道蔬食","Backdoor Café 胡思胡作","No.17 White House","麥克小姐早午餐","八方雲集","路易莎咖啡","108果汁"];
+const BACK = ["竹香快餐","惟克美而美","哈堡堡輕食早午餐","萊姆斯","達啵廚房 Double 2 Kitchen","福泉豆花","飽咖咖食堂","新福（紅油抄手）","街角216","迷路義麵屋","白鬍子牛排 中央大學店","馬爾波 Marbo","歐姆萊斯","Daddy's美式餐廳","Sidewalk人行道蔬食","Backdoor Café","No.17 White House","麥克小姐","八方雲集-中壢中央店","108果汁"];
 const NIGHT = ["無敵蛋餅","來客餐坊","霸王香雞排","中央餐車雞排","小籠包","一億園","麥味登","粥王","川一品鍋","香煎小舖","早安美芝城","夠義式義大利麵","幸福廚房","傻師傅湯包"];
 const names = (a) => FOOD.filter((f) => f.area === a).map((f) => f.name);
 
 test('餐廳清單與使用者修正版一致', () => {
-  assert.equal(FOOD.length, 35);
+  assert.equal(FOOD.length, 34);
   assert.deepEqual(names('後門'), BACK);
   assert.deepEqual(names('宵夜街'), NIGHT);
   assert.ok(names('後門').includes('108果汁'), '108 果汁屬於後門');

@@ -1,4 +1,4 @@
-// 校園地點：只收錄有官方資料佐證的事實，不含營業時間、價格、評價。
+// 校園地點：只收錄有官方資料或團隊確認佐證的事實，不含價格、評價；營業時間另見 foodHours.js。
 // 來源代碼見 SOURCES。松苑餐廳、第九餐廳暫停營業，未列入。
 export const SOURCES = {
   map: '中大校園導覽圖（2024.08 / 2025.01）',
@@ -30,6 +30,7 @@ export const CAMPUS_LOCATIONS = [
   { name: '後門（餐飲區）', kind: '用餐', description: '後門一帶有早餐與簡餐店家，另見「後門美食」分頁。', source: 'safe', query: '國立中央大學 後門' },
   { name: '宵夜街', kind: '用餐', description: '校內安全地圖標示有求救點的區域，店家另見「宵夜街美食」分頁。', source: 'safe', query: '國立中央大學 宵夜街' },
   { name: '依仁堂', kind: '活動', description: '校園公車站牌「依仁堂」；安全地圖標示的活動場所。', source: 'bus', query: '國立中央大學 依仁堂' },
+  { name: 'Louisa Coffee 路易莎咖啡', kind: '用餐', description: '校內咖啡店，在文學院附近（團隊確認）。', source: 'team', query: '國立中央大學 路易莎咖啡' },
   { name: '游藝館', kind: '活動', description: '有練舞空間；沒有開放的討論空間。', source: 'team', query: '國立中央大學 游藝館' },
   { name: '百花川', kind: '休閒', description: '橫貫校園的引水渠道；右側為百花川文學步道，鑄刻十位文壇校友的作品。', source: 'guide', query: '國立中央大學 百花川' },
   { name: '中大湖', kind: '休閒', description: '校園導覽圖標示的湖區（南側、湖島設有求救點）。', source: 'safe', query: '國立中央大學 中大湖' },
