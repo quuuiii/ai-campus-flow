@@ -79,9 +79,14 @@ test('使用者指定的用餐時間與時長不被地點預設覆蓋', () => {
 test('營業時間未確認：晚上優先排有晚間資料的地點，未確認的會被標示', () => {
   const t = parseRequest('晚上七點吃晚餐').tasks;
   const p = buildPlan({ courses: [], day: 2, win: { start: 540, end: 1320 }, tasks: t, order: t.map((x) => x.id) });
-  assert.ok(['backdoor', 'nightmarket'].includes(p.items[0].place.id));
+  assert.ok(['backdoor', 'nightmarket', 'pinecone'].includes(p.items[0].place.id));
   assert.ok(!p.items[0].unconfirmed);
+  // 松果平日營業到隔天 01:00（Google 地圖）：晚上七點不再標示未確認
   const t2 = parseRequest('晚上七點在松果吃晚餐').tasks;
   const p2 = buildPlan({ courses: [], day: 2, win: { start: 540, end: 1320 }, tasks: t2, order: t2.map((x) => x.id) });
-  assert.equal(p2.items[0].place.id, 'pinecone'); assert.ok(p2.items[0].unconfirmed, '使用者指定時照排，但標示未確認');
+  assert.equal(p2.items[0].place.id, 'pinecone'); assert.ok(!p2.items[0].unconfirmed);
+  // 沒有營業時間資料的地點（女十四）在團隊資料時段外：照排，但標示未確認
+  const t3 = parseRequest('晚上九點在女十四吃晚餐').tasks;
+  const p3 = buildPlan({ courses: [], day: 2, win: { start: 540, end: 1380 }, tasks: t3, order: t3.map((x) => x.id) });
+  assert.equal(p3.items[0].place.id, 'female14'); assert.ok(p3.items[0].unconfirmed, '使用者指定時照排，但標示未確認');
 });
