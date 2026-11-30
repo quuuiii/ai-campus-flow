@@ -4,12 +4,12 @@ import { FOOD } from '../src/data/food.js';
 import { CAMPUS_LOCATIONS } from '../src/data/locations.js';
 import { FOOD_HOURS, hoursToday } from '../src/data/foodHours.js';
 
-test('營業時間只對應清單內的店家，每週 7 天，萊姆斯沒有資料', () => {
+test('營業時間只對應清單內的店家，每週 7 天，萊姆斯的時間由團隊提供', () => {
   const names = new Set([...FOOD.map((f) => f.name), ...CAMPUS_LOCATIONS.map((l) => l.name)]);
   for (const [n, h] of Object.entries(FOOD_HOURS)) { assert.ok(names.has(n), n); assert.equal(h.days.length, 7, n); }
-  assert.equal(Object.keys(FOOD_HOURS).length, 33);
-  assert.equal(FOOD_HOURS['萊姆斯'], undefined);
-  assert.equal(hoursToday('萊姆斯'), null);
+  assert.equal(Object.keys(FOOD_HOURS).length, 34);
+  assert.equal(FOOD_HOURS['萊姆斯'].source, '團隊提供（2026-11）');
+  assert.equal(hoursToday('不存在的店'), null);
 });
 test('依台灣時間判斷今天是否營業', () => {
   // 2026-11-30 週一 12:00 台灣時間＝04:00Z
