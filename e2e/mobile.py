@@ -126,7 +126,7 @@ async def run_flows(pg, ctx, errs):
     ok('地圖失敗有備援', await pg.locator('#mapBox .fallback').count() == 1)
     # ── 餐廳清單 ──
     await pg.click('#tab-back'); ok('後門 20 間', await pg.locator('#foodList .li').count() == 20)
-    await pg.click('#tab-night'); ok('宵夜街 14 間', await pg.locator('#foodList .li').count() == 14)
+    await pg.click('#tab-night'); ok('宵夜街 16 間', await pg.locator('#foodList .li').count() == 16)
     # ── 設定：分開清除 ──
     await pg.click('[data-tab=settings]'); await pg.click('#clrObs'); await pg.wait_for_timeout(150)
     await pg.click('[data-tab=schedule]'); await pg.click('#exitDemo'); await pg.wait_for_timeout(150)

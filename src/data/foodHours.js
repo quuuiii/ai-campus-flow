@@ -2,11 +2,13 @@
 // 索引 0＝星期日 … 6＝星期六；[] 代表當天休息。沒有列在這裡的店家＝營業時間未確認（例如萊姆斯在地圖上沒有營業時間）。
 const W = (sun, mon, tue, wed, thu, fri, sat) => [sun, mon, tue, wed, thu, fri, sat];
 const LUNCH_DINNER = (a, b, c, d) => [[a, b], [c, d]];
-export const HOURS_SOURCE = 'Google 地圖（團隊 2026-11-29 抄錄）';
+export const HOURS_SOURCE = 'Google 地圖（團隊 2026-11 抄錄）';
 export const FOOD_HOURS = {
   '竹香快餐': { days: W([], ...Array(5).fill(LUNCH_DINNER('11:00', '13:30', '17:00', '18:30')), []) },
   '惟克美而美': { days: W([], ...Array(6).fill([['05:30', '14:00']])) },
   '哈堡堡輕食早午餐': { days: W([['06:45', '14:00']], [['06:15', '13:30']], [['06:15', '13:30']], [], [['06:15', '13:30']], [['06:15', '13:30']], [['06:45', '14:00']]) },
+  // 萊姆斯在 Google 地圖上沒有營業時間，由團隊提供（未區分星期）
+  '萊姆斯': { source: '團隊提供（2026-11）', days: W(...Array(7).fill([['07:00', '14:00']])) },
   '達啵廚房 Double 2 Kitchen': { days: W([['11:00', '14:00']], ...Array(5).fill(LUNCH_DINNER('11:00', '14:00', '17:00', '20:30')), []) },
   '福泉豆花': { days: W([], ...Array(6).fill([['11:30', '19:30']])) },
   '飽咖咖食堂': { days: W([], ...Array(4).fill(LUNCH_DINNER('11:30', '14:00', '17:00', '20:00')), [], []) },
@@ -22,14 +24,30 @@ export const FOOD_HOURS = {
   '麥克小姐': { days: W([], ...Array(6).fill(LUNCH_DINNER('11:00', '14:30', '17:00', '20:30'))) },
   '八方雲集-中壢中央店': { days: W(...Array(7).fill([['11:00', '20:00']])) },
   '108果汁': { days: W(...Array(7).fill([['09:00', '21:30']])) },
+  'Sidewalk人行道蔬食': { days: W(LUNCH_DINNER('11:00', '14:30', '16:30', '20:00'), [], ...Array(5).fill(LUNCH_DINNER('11:00', '14:30', '16:30', '20:00'))) },
   'Louisa Coffee 路易莎咖啡': { days: W([], ...Array(5).fill([['08:00', '17:30']]), []) },
+  // 宵夜街（團隊 2026-11-30 抄錄）；結束時間早於開始時間＝營業到隔天凌晨
+  '無敵蛋餅': { days: W([['19:00', '01:30']], ...Array(5).fill([['19:00', '01:30']]), []) },
+  '來客': { days: W([], ...Array(5).fill(LUNCH_DINNER('11:30', '14:00', '17:00', '20:00')), []) },
+  '霸王香雞排': { days: W(...Array(7).fill([['17:00', '01:00']])) },
+  '小籠包': { days: W([], ...Array(5).fill([['17:30', '20:30']]), []) },
+  '一億園': { days: W([], ...Array(5).fill([['11:50', '19:30']]), []) },
+  '麥味登-中壢宵夜街店': { days: W([], ...Array(5).fill([['08:00', '14:00']]), []) },
+  '一品鍋': { days: W(LUNCH_DINNER('12:00', '14:00', '17:00', '21:00'), ...Array(5).fill([['17:00', '21:00']]), LUNCH_DINNER('12:00', '14:00', '17:00', '21:00')) },
+  '粥王': { days: W([['11:00', '20:00']], ...Array(5).fill([['11:00', '20:00']]), []) },
+  '香煎小舖': { days: W([], ...Array(4).fill(LUNCH_DINNER('11:30', '14:00', '17:00', '20:30')), [], []) },
+  '夠義式': { days: W([], ...Array(5).fill(LUNCH_DINNER('11:30', '13:30', '16:30', '19:30')), []) },
+  '傻師傅湯包': { days: W(...Array(7).fill([['17:00', '00:00']])) },
+  '喜樂廚房': { days: W(...Array(7).fill([['06:00', '14:00']])) },
+  '瑞麟美而美': { days: W([['06:15', '14:00']], ...Array(6).fill([['06:00', '14:00']])) },
 };
 const toMin = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
-// 回傳今天的營業資訊；沒有資料回傳 null
+// 回傳今天的營業資訊；沒有資料回傳 null。跨午夜的時段（例如 19:00–01:30）會延續到隔天凌晨
 export function hoursToday(name, now = new Date()) {
   const h = FOOD_HOURS[name]; if (!h) return null;
   const tw = new Date(now.getTime() + 8 * 3600e3); // 台灣時間
-  const ranges = h.days[tw.getUTCDay()], m = tw.getUTCHours() * 60 + tw.getUTCMinutes();
-  const open = ranges.some(([a, b]) => m >= toMin(a) && m < toMin(b));
-  return { ranges, open, text: ranges.length ? ranges.map(([a, b]) => `${a}–${b}`).join('、') : '今天休息' };
+  const d = tw.getUTCDay(), ranges = h.days[d], prev = h.days[(d + 6) % 7], m = tw.getUTCHours() * 60 + tw.getUTCMinutes();
+  const over = ([a, b]) => toMin(b) <= toMin(a);
+  const open = ranges.some(([a, b]) => m >= toMin(a) && (over([a, b]) || m < toMin(b))) || prev.some(([a, b]) => over([a, b]) && m < toMin(b));
+  return { ranges, open, text: ranges.length ? ranges.map(([a, b]) => `${a}–${over([a, b]) ? '隔天 ' : ''}${b}`).join('、') : '今天休息' };
 }
