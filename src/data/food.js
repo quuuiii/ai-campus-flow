@@ -1,4 +1,4 @@
-// 餐飲目錄：36 間候選店家（路易莎在校內文學院附近，已移到校園地點）（歷史資料，尚未逐店核實營業狀態）。不含價格、營業時間或評價，以店家最新公告為準。
+// 餐飲目錄：33 間候選店家（路易莎在校內文學院附近，已移到校園地點）（歷史資料，尚未逐店核實營業狀態）。不含價格、營業時間或評價，以店家最新公告為準。
 // 已移除的店家請勿重新加入。
 export const FOOD_CATEGORIES = ['全部', '早餐早午餐', '便當簡餐', '麵食小吃', '西式', '日式', '素食', '炸物', '火鍋', '咖啡飲品'];
 export const FOOD = [
@@ -24,16 +24,13 @@ export const FOOD = [
   { area: "宵夜街", name: "無敵蛋餅", type: "蛋餅", category: "早餐早午餐" },
   { area: "宵夜街", name: "來客", type: "簡餐", category: "便當簡餐" },
   { area: "宵夜街", name: "霸王香雞排", type: "炸物", category: "炸物" },
-  { area: "宵夜街", name: "中央餐車雞排", type: "炸物", category: "炸物" },
   { area: "宵夜街", name: "小籠包", type: "小吃", category: "麵食小吃" },
   { area: "宵夜街", name: "一億園", type: "小吃", category: "麵食小吃" },
   { area: "宵夜街", name: "麥味登-中壢宵夜街店", type: "早餐", category: "早餐早午餐" },
   { area: "宵夜街", name: "粥王", type: "粥品", category: "麵食小吃" },
   { area: "宵夜街", name: "一品鍋", type: "火鍋", category: "火鍋" },
   { area: "宵夜街", name: "香煎小舖", type: "小吃", category: "麵食小吃" },
-  { area: "宵夜街", name: "早安美芝城", type: "早餐", category: "早餐早午餐" },
   { area: "宵夜街", name: "夠義式", type: "義大利麵", category: "西式" },
-  { area: "宵夜街", name: "幸福廚房", type: "簡餐", category: "便當簡餐" },
   { area: "宵夜街", name: "傻師傅湯包", type: "湯包", category: "麵食小吃" },
   { area: "宵夜街", name: "瑞麟美而美", type: "早餐", category: "早餐早午餐" },
   { area: "宵夜街", name: "喜樂廚房", type: "早午餐", category: "早餐早午餐" },
