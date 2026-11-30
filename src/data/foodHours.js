@@ -51,3 +51,10 @@ export function hoursToday(name, now = new Date()) {
   const open = ranges.some(([a, b]) => m >= toMin(a) && (over([a, b]) || m < toMin(b))) || prev.some(([a, b]) => over([a, b]) && m < toMin(b));
   return { ranges, open, text: ranges.length ? ranges.map(([a, b]) => `${a}–${over([a, b]) ? '隔天 ' : ''}${b}`).join('、') : '今天休息' };
 }
+
+// 純函式版本：某店在 (星期 day, 分鐘 minute) 是否營業；沒有營業時間資料回傳 null（數字版時段預先算好，排程時大量呼叫）
+const NUM = Object.fromEntries(Object.entries(FOOD_HOURS).map(([n, h]) => [n, h.days.map((r) => r.map(([a, b]) => [toMin(a), toMin(b)]))]));
+export function openAt(name, day, minute) {
+  const d = NUM[name]; if (!d) return null;
+  return d[day].some(([a, b]) => minute >= a && (b <= a || minute < b)) || d[(day + 6) % 7].some(([a, b]) => b <= a && minute < b);
+}

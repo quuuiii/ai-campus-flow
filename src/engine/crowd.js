@@ -75,13 +75,41 @@ export function modelReport(observations = []) {
 }
 
 // 預測某地點在 (星期, 分鐘) 的人潮。資料不足時回傳透明的「模擬」值。
+// 實際回報的排隊分鐘：同地點、±45 分鐘、平日／週末相同的回報取中位數；少於 MIN_SAMPLES 筆回傳 null
+export function observedQueue(place, minute, observations = [], day = null) {
+  const qs = [];
+  for (const o of observations) {
+    if (obsPlaceId(o) !== place.id || o.queue == null || o.queue === '' || !Number.isFinite(+o.queue)) continue;
+    const t = nowTW(new Date(o.timestamp));
+    if (Number.isNaN(t.minute) || Math.abs(t.minute - minute) > 45) continue;
+    if (day != null && (t.day === 0 || t.day === 6) !== (day === 0 || day === 6)) continue;
+    qs.push(+o.queue);
+  }
+  if (qs.length < MIN_SAMPLES) return null;
+  qs.sort((a, b) => a - b);
+  const m = qs.length % 2 ? qs[(qs.length - 1) / 2] : (qs[qs.length / 2 - 1] + qs[qs.length / 2]) / 2;
+  return { median: m, n: qs.length };
+}
+// 排隊估計：有足夠實際回報時以回報中位數為主（筆數少時與經驗公式加權），否則用經驗公式
+export function estimateQueue(place, pr) {
+  const f = queueMin(pr.pct, place), q = pr.queueObs;
+  if (!q) return { min: f, source: 'formula', n: 0, note: '依擁擠度換算（團隊經驗公式）' };
+  const k = Math.min(1, q.n / FULL_WEIGHT_AT), min = Math.round(k * q.median + (1 - k) * f);
+  return { min, source: k < 1 ? 'blended' : 'observed', n: q.n, note: k < 1 ? `${q.n} 筆實際回報的中位數 ${q.median} 分與經驗公式 ${f} 分加權` : `${q.n} 筆實際回報的中位數` };
+}
+
 export function predictCrowd(place, minute, observations = [], day = null) {
+  const r = predictCore(place, minute, observations, day);
+  if (!place.nodata) { const q = observedQueue(place, minute, observations, day); if (q) r.queueObs = q; }
+  return r;
+}
+function predictCore(place, minute, observations, day) {
   if (place.nodata) return { pct: 50, source: 'none', n: 0, sufficiency: '不足', note: place.id === 'self' ? '自選地點，沒有人潮資料（以中性值 50% 排程）' : '此地點未蒐集人潮資料（以中性值 50% 排程）' };
   const sim = simulate(place, minute, day);
   const ev = observations.length >= MODEL_MIN_SAMPLES ? modelEval(place, observations) : null;
   if (ev?.status === 'ready' && day != null) {
     const k = kernelPredict(samplesFor(place.id, observations).map((x) => ({ ...x, prior: simulate(place, x.minute, x.day) })), day, minute, sim);
-    if (k.weight >= 1) return { pct: Math.round(k.pct), source: 'model', n: ev.n, sufficiency: sufficiency(ev.n), note: `統計模型（以團隊經驗為基準的殘差修正，${ev.n} 筆／${ev.dates} 天；留一日驗證 MAE ${ev.maeModel.toFixed(1)} 對模擬 ${ev.maeSim.toFixed(1)}）` };
+    if (k.weight >= 1) return { pct: Math.round(k.pct), source: 'model', n: ev.n, sufficiency: sufficiency(ev.n), note: `統計模型（以團隊經驗為基準的殘差修正，${ev.n} 筆／${ev.dates} 天；留一日驗證平均誤差 ${(ev.maeModel / 20).toFixed(2)} 級，團隊經驗 ${(ev.maeSim / 20).toFixed(2)} 級）` };
   }
   let wSum = 0, vSum = 0, n = 0;
   for (const o of observations) {

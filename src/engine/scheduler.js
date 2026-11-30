@@ -1,7 +1,18 @@
 // 規則式排程引擎（非機器學習）：解析需求 → 算空堂 → 依偏好挑地點 → 衝突偵測 → 一鍵重新調配
 // 保證：任務只會落在空堂內，不與課程或其他任務重疊；步行、排隊與緩衝都計入。
 import { PLACES, KINDS, BUILDINGS, walk, walkSource, placeName } from '../data/places.js';
-import { queueMin, crowdText, SOURCE_LABEL, defaultCrowdFn, isClosed } from './crowd.js';
+import { crowdText, crowdLevel, SOURCE_LABEL, defaultCrowdFn, isClosed, estimateQueue } from './crowd.js';
+import { FOOD } from '../data/food.js';
+import { openAt } from '../data/foodHours.js';
+
+// 用餐區域 → 店家清單（只算有營業時間資料、可以吃正餐的店；純飲料、咖啡店不算）
+const AREA = { backdoor: '後門', nightmarket: '宵夜街' };
+const MEAL_SHOPS = Object.fromEntries(Object.entries(AREA).map(([id, a]) => [id, FOOD.filter((f) => f.area === a && !['飲料', '咖啡'].includes(f.type))]));
+// 抵達後至少 20 分鐘內仍營業的店家（避免剛到就打烊）
+export function openShops(placeId, day, minute) {
+  const list = MEAL_SHOPS[placeId]; if (!list) return null;
+  return list.filter((f) => openAt(f.name, day, minute) && openAt(f.name, day, minute + 20)).map((f) => f.name);
+}
 import { toMin, fmt } from '../util.js';
 
 // ── 自然語言需求解析（規則式，非大型語言模型）──
@@ -115,14 +126,18 @@ export function parseRequest(text) {
     const d = parseDuration(seg);
     const dur = Math.max(10, Math.min(240, d ?? KINDS[kind].dur));
     const task = { id: kind + tasks.length, kind, dur, text: seg, durGuessed: d == null };
-    const range = parseRange(seg);
+    let range = parseRange(seg);
+    // 「九點到十點吃晚餐」：晚餐／宵夜沒寫上午時，早上的鐘點改為晚上
+    const night = /晚餐|晚飯|宵夜/.test(seg) && !/上午|早上/.test(seg);
+    if (range && night && range.start < 660 && range.end + 720 <= 1440) { range = { start: range.start + 720, end: range.end + 720, assumed: true }; }
     if (range) {
       // 指定時段：在這段時間內完成；沒寫時長就用整段
       task.window = [range.start, range.end]; task.deadline = range.end; task.userWindow = true;
       if (d == null) { task.dur = Math.max(10, Math.min(240, range.end - range.start)); task.durGuessed = false; }
       if (range.assumed) notes.push(`「${seg}」推測為 ${fmt(range.start)}–${fmt(range.end)}，如不正確請手動修改`);
     } else if (!parseDeadline(seg) && parseAt(seg)) {
-      const at = parseAt(seg);
+      let at = parseAt(seg);
+      if (night && at.minute < 660 && at.minute + 720 < 1440) at = { minute: at.minute + 720, assumed: true };
       task.window = [at.minute, Math.min(1440, at.minute + task.dur + 30)]; task.userWindow = true; task.at = at.minute;
       if (at.assumed) notes.push(`「${seg}」的時間推測為 ${fmt(at.minute)}，如不正確請手動修改`);
     } else {
@@ -179,6 +194,7 @@ function score(mode, kind, p, c) {
   let s;
   if (mode === 'walk') s = w * 10 + c.pct * 0.05 + c.queue * 0.5;
   else if (mode === 'focus') s = social ? (w + c.queue + c.dur) * 3 + c.pct * 0.3 : (5 - (p.quiet ?? 3)) * 25 + c.pct * 0.4 + w;
+  else if (mode === 'naive') s = w; // 比較用基準：只挑最近的地點，不看人潮與排隊
   else s = c.pct + w * 1.5 + c.queue * 2 + (kind === 'study' || kind === 'homework' ? (5 - p.quiet) * 8 : 0);
   if (c.sticky) s -= 12; // 連續任務留在同一地點，少走冤枉路
   if (c.unconfirmed) s += 60; // 營業時間未確認：有其他選擇時不優先
@@ -201,9 +217,13 @@ function evaluate(t, sl, want, ctx, slotItems) {
     // 時段還沒到時不要提早出發空等：算成「剛好在時段開始時抵達」，中間是自由時間；人潮也用實際抵達時間計算
     const arrive = win && earliest < win[0] ? win[0] : earliest;
     let start = arrive;
+    // 後門、宵夜街：依各店營業時間判斷，抵達時沒有任何店營業就不推薦
+    const shops = t.kind === 'meal' ? openShops(p.id, ctx.day, arrive) : null;
+    if (shops && !shops.length) continue;
     const cr = ctx.crowd(p, arrive);
     const pct = cr.pct;
-    const queue = t.kind === 'meal' || t.kind === 'errand' ? queueMin(pct, p) : 0;
+    const qe = t.kind === 'meal' || t.kind === 'errand' ? estimateQueue(p, cr) : { min: 0, source: 'none', n: 0 };
+    const queue = qe.min;
     start += queue;
     // 用餐時長：使用者有寫就用使用者的，沒寫才用地點的預設用餐時間
     const baseDur = t.kind === 'meal' && t.durGuessed !== false && !t.manualDur ? p.eat ?? want : want;
@@ -218,9 +238,9 @@ function evaluate(t, sl, want, ctx, slotItems) {
     else if (flex && avail >= minDur) dur = avail;
     else if (!flex && avail + pool >= baseDur) need = baseDur - avail; // 縮短前面彈性任務換取空間
     else continue;
-    const conf = confirmedHours(p);
+    const conf = shops ? null : confirmedHours(p);
     const unconfirmed = !!conf && !conf.some(([a, b]) => arrive >= a && arrive <= b);
-    const c = { place: p, walkIn, walkOut, arrive, queue, start, dur, minDur, need, pct, src: cr, moveBuf, sticky: sl.loc === p.id, unconfirmed };
+    const c = { place: p, walkIn, walkOut, arrive, queue, qsrc: qe, shops, start, dur, minDur, need, pct, src: cr, moveBuf, sticky: sl.loc === p.id, unconfirmed };
     c.score = score(ctx.mode, t.kind, p, c);
     out.push(c);
   }
@@ -259,6 +279,7 @@ function whyNot(t, slots, ctx) {
   const usable = slots.map((s) => Math.min(s.e, t.deadline ?? s.e) - s.s).filter((x) => x > 0);
   const longest = usable.length ? Math.max(...usable) : 0;
   if (longest < t.dur) return `最長可用空堂只有 ${longest} 分鐘，需要 ${t.dur} 分鐘`;
+  if (t.place && MEAL_SHOPS[t.place] && t.kind === 'meal' && !slots.some((s) => { for (let m = s.s; m < s.e; m += 15) if (openShops(t.place, ctx.day, m).length) return true; return false; })) return `你指定的${PLACES[t.place].short}在空堂時段沒有營業中的店家`;
   if (t.place) return `指定的${PLACES[t.place].short}扣掉步行、排隊與 ${ctx.buffer} 分鐘緩衝後放不下；可改地點或調整時間`;
   return `扣掉步行、排隊與 ${ctx.buffer} 分鐘緩衝後，剩下的空堂放不下（已被其他任務佔用）`;
 }
@@ -309,7 +330,7 @@ export function buildPlan(c) {
     const worst = [...hit.cands].sort((a, b) => b.pct - a.pct)[0];
     const item = {
       task: t, place: pick.place, slot: sl2, slotIndex: hit.k, from: sl2.loc, depart: pick.arrive - pick.walkIn, free: pick.arrive - pick.walkIn - (sl2.cur + pick.moveBuf),
-      walkIn: pick.walkIn, walkOut: pick.walkOut, arrive: pick.arrive, queue: pick.queue,
+      walkIn: pick.walkIn, walkOut: pick.walkOut, arrive: pick.arrive, queue: pick.queue, qsrc: pick.qsrc, shops: pick.shops,
       start: pick.start, end: pick.start + pick.dur, dur: pick.dur, minDur: pick.minDur, want,
       unconfirmed: pick.unconfirmed, pct: pick.pct, src: pick.src, shrunk: t.kind === 'meal' ? 0 : Math.max(0, want - pick.dur), worst,
       alts: hit.cands.map((x) => ({ id: x.place.id, name: x.place.name, pct: x.pct, walk: x.walkIn + x.walkOut, queue: x.queue, src: x.src, picked: x.place.id === pick.place.id })),
@@ -345,6 +366,22 @@ export function buildPlan(c) {
   const totalWalk = moveWalk + toClassWalk;
   const savedQueue = items.reduce((a, i) => a + Math.max(0, (i.worst?.queue || 0) - i.queue), 0);
   return { slots, items, unscheduled, warnings, level, totalWalk, moveWalk, toClassWalk, savedQueue, freeMin, needMin, win: ctx.win, extendTo };
+}
+
+// ── 原始 vs 最佳化比較 ──
+// 原始（未最佳化）基準：照輸入順序、每件事選步行最近且營業中的地點、不看人潮與排隊；排隊時間用同一套估計計算
+export function baselinePlan(c) {
+  return buildPlan({ ...c, order: (c.tasks || []).map((t) => t.id), overrides: {}, scale: {}, deferred: [], mode: 'naive' });
+}
+export function comparePlans(opt, base) {
+  const m = (p) => {
+    const walk = p.totalWalk, queue = p.items.reduce((a, i) => a + i.queue, 0);
+    const meals = p.items.filter((i) => i.task.kind === 'meal' && !i.place.nodata);
+    const crowd = meals.length ? Math.round((meals.reduce((a, i) => a + crowdLevel(i.pct), 0) / meals.length) * 10) / 10 : null;
+    return { walk, queue, total: walk + queue, n: p.items.length, crowd };
+  };
+  const a = m(opt), b = m(base);
+  return { opt: a, base: b, saveWalk: b.walk - a.walk, saveQueue: b.queue - a.queue, saveTotal: b.total - a.total, sameCount: a.n === b.n };
 }
 
 // ── AI 一鍵重新調配：枚舉任務順序，必要時壓縮彈性任務或延後 ──
@@ -390,9 +427,10 @@ export function explain(it) {
   const wsrc = (x, y) => (walkSource(x, y) === 'gmaps' ? 'Google 地圖' : '預估');
   const walkTxt = it.from === p.id ? '同一地點，不用移動（步行約 0 分）' : `從${fromName}步行約 ${it.walkIn} 分（${wsrc(it.from, p.id)}）`;
   if (t.kind === 'meal') {
-    out.push(`${crowdText(it.pct)}（${srcTag}）｜${it.queue ? `估計排隊約 ${it.queue} 分` : '預期不需排隊'}｜${walkTxt}${it.isLast && it.slot.hasNext ? `、之後前往${BUILDINGS[it.slot.next] || '下一堂課教室（未填，預設估計）'}約 ${it.walkOut} 分（${wsrc(p.id, it.slot.next)}）` : ''}`);
+    out.push(`${crowdText(it.pct)}（${srcTag}）｜${it.queue ? `估計排隊約 ${it.queue} 分` : '預期不需排隊'}${it.qsrc ? `（${it.qsrc.note}）` : ''}｜${walkTxt}${it.isLast && it.slot.hasNext ? `、之後前往${BUILDINGS[it.slot.next] || '下一堂課教室（未填，預設估計）'}約 ${it.walkOut} 分（${wsrc(p.id, it.slot.next)}）` : ''}`);
     const w = it.worst;
     if (w && w.place?.id !== p.id && w.pct >= 70) out.push(`避開 ${w.place?.name || '擁擠地點'}：同時段${crowdText(w.pct)}（${SOURCE_LABEL[w.src?.source] || '模擬'}）、估計排隊約 ${w.queue} 分，可能壓縮到${it.slot.nextName ? '「' + it.slot.nextName + '」' : '下一堂課'}的準備時間`);
+    if (it.shops) out.push(`${fmt(it.arrive)} 抵達時營業中的店：${it.shops.slice(0, 6).join('、')}${it.shops.length > 6 ? ` 等 ${it.shops.length} 間` : ''}（營業時間由團隊從 Google 地圖抄錄，以店家公告為準）`);
     if (p.takeaway) out.push('外帶可縮短用餐時間，把空檔留給下一件事');
     if (it.slack != null) out.push(`預留 ${it.slack} 分鐘緩衝，確保準時到${BUILDINGS[it.slot.next] || '下一堂課'}`);
   } else if (t.kind === 'study' || t.kind === 'homework' || t.kind === 'group') {

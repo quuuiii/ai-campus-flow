@@ -3,6 +3,7 @@ import { DAYS, esc, fmt, toMin, nowTW } from '../util.js';
 import { ic } from '../icons.js';
 import { BUILDINGS, PLACES } from '../data/places.js';
 import { computeSlots } from '../engine/scheduler.js';
+import { startJudgeDemo } from '../store.js';
 import { predictCrowd, bestTime, crowdText, crowdLevel, modelReport, isClosed, SOURCE_LABEL } from '../engine/crowd.js';
 
 export function renderHome(ctx) {
@@ -26,6 +27,9 @@ export function renderHome(ctx) {
     <p>${cur ? `正在上課：${esc(cur.name)}（到 ${esc(cur.end)}）` : today.length ? '今天有 ' + today.length + ' 堂課' : '今天沒有課，整天都是空堂'}</p></section>
   ${modelReport(obs).mode === 'demo' ? `<div class="banner warn">${ic('flask', 18)}<div><b>人潮為模擬值：</b>擁擠度與排隊時間依團隊經驗設定，尚無通過驗證的預測模型。</div></div>` : ''}
   ${state.demo ? `<div class="banner info">${ic('flask', 18)}<div style="flex:1">目前顯示的是<b>示範課表</b>（另外保存，不會動到你的課表）。</div><button class="btn sm" data-exit-demo>使用我的課表</button></div>` : ''}
+  <section class="card judge" style="margin-bottom:12px"><div class="card-h"><h2>${ic('sparkles')}評審快速體驗（約 1 分鐘）</h2></div>
+    <ol class="steps"><li>載入示範課表（週二：上午、下午各一堂課）與一段日常需求</li><li>系統找出空堂、解析需求、依人潮與營業時間排出行程</li><li>在規劃頁可看到每一步的理由，以及和「未最佳化」行程的步行、排隊比較</li></ol>
+    <div class="row"><button class="btn primary" id="judgeDemo">${ic('sparkles', 16)}開始示範</button><span class="note">只會重設示範用的資料，不會動到你自己的課表與觀察紀錄。</span></div></section>
   <div class="quick" role="group" aria-label="捷徑">
     <button data-go="plan">${ic('sparkles', 22)}規劃</button><button data-go="schedule">${ic('calendar', 22)}課表</button>
     <button data-go="explore">${ic('compass', 22)}探索</button><button data-go-crowd>${ic('users', 22)}回報</button></div>
@@ -42,6 +46,7 @@ export function renderHome(ctx) {
 }
 
 export function bindHome(ctx) {
+  const jd = document.querySelector('#judgeDemo'); if (jd) jd.onclick = () => { startJudgeDemo(ctx.state); ctx.save(); ctx.go('plan'); };
   const xd = document.querySelector('[data-exit-demo]'); if (xd) xd.onclick = () => ctx.setDemoCourses(false);
   document.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => ctx.go(b.dataset.go)));
   const c = document.querySelector('[data-go-crowd]');

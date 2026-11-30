@@ -1,5 +1,8 @@
 // Demo 情境（中央大學學生日常）
 export const DEMO_TEXT = '我想吃午餐、去圖書館讀書一小時，還要在五點前完成一份作業。';
+// 評審快速體驗用的需求（示範課表的週二）
+export const JUDGE_TEXT = '我想吃午餐、去圖書館讀書一小時，還要在五點前完成一份作業，晚上七點吃晚餐。';
+export const JUDGE_DAY = 2;
 export const COURSE_COLORS = ['#2f6fed', '#12a88b', '#e08a1e', '#a855c7', '#e5546b', '#2d9cc4'];
 export const demoCourses = () => {
   const rows = [];

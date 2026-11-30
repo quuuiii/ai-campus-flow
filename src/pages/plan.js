@@ -3,7 +3,7 @@ import { DAYS, esc, fmt, toMin } from '../util.js';
 import { ic } from '../icons.js';
 import { BUILDINGS, KINDS, PLACES, PROVENANCE, placeName, placeShort, originGroups } from '../data/places.js';
 import { DEMO_TEXT } from '../data/demo.js';
-import { buildPlan, reallocate, explain } from '../engine/scheduler.js';
+import { buildPlan, reallocate, explain, baselinePlan, comparePlans } from '../engine/scheduler.js';
 import { defaultCrowdFn, crowdText, SOURCE_LABEL } from '../engine/crowd.js';
 import { taskState, demoState, sanitizeTask } from '../store.js';
 
@@ -24,6 +24,7 @@ export function mapsUrl(fromId, toId) {
 export function renderPlan(ctx) {
   const { state } = ctx, pl = ctx.plan(), courses = ctx.courses();
   const plan = buildPlan(planCtx(ctx));
+  const cmp = plan.items.length ? comparePlans(plan, baselinePlan(planCtx(ctx))) : null;
   const dayCourses = courses.filter((c) => +c.day === +pl.day).sort((a, b) => toMin(a.start) - toMin(b.start));
   const days = [...new Set([...courses.map((c) => +c.day), +pl.day])].sort();
   const doneN = plan.items.filter((i) => pl.done[i.task.id]).length;
@@ -67,7 +68,7 @@ export function renderPlan(ctx) {
   const status = `<section class="status ${lvl}" aria-live="polite">
     <div class="status-top"><div><b>${ic(icon, 18)}${title}</b><p>${plan.level === 'ok' ? '所有任務都排進空堂，並預留移動緩衝。' : esc(plan.warnings.map((w) => w.text).join('；'))}${pl.deferred.length ? `；已將 ${pl.deferred.length} 項建議延後到晚上或明天` : ''}</p></div>
     <button class="btn sm ${plan.level !== 'ok' ? 'primary' : 'outline'}" id="realloc">${ic('refresh', 16)}${plan.level !== 'ok' ? '一鍵重新調配' : '重新最佳化'}</button></div>
-    <div class="kpi"><span>完成 <b>${doneN}/${plan.items.length}</b></span><span>步行約 <b>${plan.totalWalk} 分</b><small>（移動 ${plan.moveWalk}＋回課堂 ${plan.toClassWalk}，預估）</small></span><span>估計少排隊 <b>${plan.savedQueue} 分</b></span></div></section>${ext}`;
+    <div class="kpi"><span>完成 <b>${doneN}/${plan.items.length}</b></span><span>步行約 <b>${plan.totalWalk} 分</b><small>（移動 ${plan.moveWalk}＋回課堂 ${plan.toClassWalk}，預估）</small></span>${cmp ? `<span>估計排隊 <b>${cmp.opt.queue} 分</b></span>` : ''}</div></section>${ext}${cmp ? compareCard(cmp) : ''}`;
 
   const blocks = dayCourses.filter((c) => toMin(c.end) > pl.win.start && toMin(c.start) < pl.win.end).map((c) => ({ s: toMin(c.start), html: classBlock(c) }));
   plan.slots.forEach((sl, i) => blocks.push({ s: sl.s, html: slotBlock(sl, i, plan, pl) }));
@@ -81,6 +82,18 @@ export function renderPlan(ctx) {
     <div class="tl-head"><h2>週${DAYS[pl.day]} 時間軸</h2><details class="prov"><summary>${ic('info', 16)}數字皆為模擬／預估</summary><p>${esc(PROVENANCE)}</p><p>步行分鐘為人工預估，請以實際走路為準。松苑、第九餐廳暫停營業，已移除。</p></details></div>
     ${pl.tasks.length ? blocks.map((b) => b.html).join('') + unsched + deferred : '<div class="card empty">還沒有可解析的任務，請在左側輸入需求。</div>'}
     <a class="jump" href="#panel">${ic('edit', 16)}修改課表與需求</a></section></div>`;
+}
+
+// 原始（未最佳化）vs 目前行程：同一套步行與排隊估計，只差在順序與地點選擇
+const signed = (v) => (v > 0 ? `省 ${v} 分` : v < 0 ? `多 ${-v} 分` : '相同');
+function compareCard(c) {
+  const row = (label, a, b, d) => `<tr><th scope="row">${label}</th><td>${b} 分</td><td>${a} 分</td><td class="${d > 0 ? 'ok' : d < 0 ? 'bad' : ''}">${signed(d)}</td></tr>`;
+  return `<details class="card compare" id="compare" style="margin-top:10px"><summary>${ic('chart', 16)}<b>與未最佳化行程比較：</b>${c.sameCount ? `預估總共${signed(c.saveTotal)}（步行${signed(c.saveWalk)}、排隊${signed(c.saveQueue)}）` : `原始安排排入 ${c.base.n} 項、目前排入 ${c.opt.n} 項`}</summary>
+    <table class="cmp"><thead><tr><th></th><th>未最佳化</th><th>目前行程</th><th>差異</th></tr></thead><tbody>
+    ${row('步行', c.opt.walk, c.base.walk, c.saveWalk)}${row('排隊', c.opt.queue, c.base.queue, c.saveQueue)}${row('合計', c.opt.total, c.base.total, c.saveTotal)}
+    ${c.opt.crowd != null && c.base.crowd != null ? `<tr><th scope="row">用餐地點擁擠度</th><td>${c.base.crowd}/5</td><td>${c.opt.crowd}/5</td><td class="${c.opt.crowd < c.base.crowd ? 'ok' : c.opt.crowd > c.base.crowd ? 'bad' : ''}">${c.opt.crowd < c.base.crowd ? '較不擠' : c.opt.crowd > c.base.crowd ? '較擠' : '相同'}</td></tr>` : ''}
+    <tr><th scope="row">排入任務</th><td>${c.base.n} 項</td><td>${c.opt.n} 項</td><td>${c.opt.n - c.base.n > 0 ? `多排入 ${c.opt.n - c.base.n} 項` : c.opt.n < c.base.n ? `少 ${c.base.n - c.opt.n} 項` : '相同'}</td></tr></tbody></table>
+    <p class="note">估算依據：「未最佳化」＝照你輸入的順序、每件事去步行最近且營業中的地點、不考慮人潮。兩邊用同一套估計：步行分鐘來自團隊在 Google 地圖查的時間（查不到的為預估）；排隊分鐘有 3 筆以上實際回報時用回報中位數，否則依擁擠度換算團隊經驗值。這是預估，不是實際量測的節省時間。「避開人潮」模式可能多走幾分鐘換比較不擠的地點；想以總時間為優先請選「最短步行」。</p></details>`;
 }
 
 const classBlock = (c) => `<div class="blk" style="border-left:4px solid var(--c${c.color},#2f6fed)"><time>${esc(c.start)}–${esc(c.end)}</time><span><b>${esc(c.name)}</b>${c.building ? `<small> · ${esc(BUILDINGS[c.building])}</small>` : ''}</span><i class="tag">上課</i></div>`;

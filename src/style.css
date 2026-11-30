@@ -253,3 +253,11 @@ details.more{margin-top:10px;border-top:1px solid #eef2f1;padding-top:6px}
 .heat td{height:30px;border-radius:6px;font-weight:700;color:var(--navy);min-width:44px}
 
 .tag.src-blended{background:#fff1d6;color:#8a5a00}.tag.src-none{background:#eef0f2;color:#8da0aa}
+/* 原始 vs 最佳化比較 */
+.compare summary{cursor:pointer;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:14px}
+.cmp{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px}
+.cmp th,.cmp td{padding:6px 8px;border-bottom:1px solid var(--line,#e5ecea);text-align:right}
+.cmp th:first-child,.cmp thead th:first-child{text-align:left}
+.cmp td.ok{color:var(--mint-d,#0d7d67);font-weight:600}
+.cmp td.bad{color:#c0392b;font-weight:600}
+.steps{margin:0 0 10px;padding-left:20px;font-size:14px;line-height:1.7}

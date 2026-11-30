@@ -1,5 +1,5 @@
 // 狀態與 localStorage：載入、驗證、遷移、儲存。資料損壞時不丟失（備份後重設）、不覆蓋使用者資料。
-import { demoCourses, DEMO_TEXT } from './data/demo.js';
+import { demoCourses, DEMO_TEXT, JUDGE_TEXT, JUDGE_DAY } from './data/demo.js';
 import { BUILDINGS, PLACES, KINDS, DORMS } from './data/places.js';
 import { TIME_RE, toMin, uid, isoTW, toCSV, parseCSV, fmtTW } from './util.js';
 import { parseRequest } from './engine/scheduler.js';
@@ -91,6 +91,8 @@ export function sanitizePlan(raw, courses) {
 // 示範模式與使用者資料隔離：使用者課表永遠在 courses、規劃在 plan；示範課表不存（每次由 demoCourses() 產生），示範規劃存在 demoPlan。
 // 切換示範模式只改 demo 旗標，不會覆蓋或刪除使用者資料。
 export const demoPlanDefault = () => defaultPlan(demoCourses());
+// 評審快速體驗：只重設示範規劃（使用者自己的課表與規劃不受影響）
+export function startJudgeDemo(state) { setDemo(state, true); state.demoPlan = { ...defaultPlan(demoCourses(), JUDGE_TEXT), day: JUDGE_DAY, win: { start: 540, end: 1260 } }; state.ui.tab = 'plan'; }
 export const demoState = () => ({ courses: [], plan: defaultPlan([], ''), demoPlan: demoPlanDefault(), ui: { tab: 'home', exploreTab: 'places' }, demo: true });
 export const viewCourses = (state) => (state.demo ? demoCourses() : state.courses);
 export const viewPlan = (state) => (state.demo ? state.demoPlan : state.plan);
