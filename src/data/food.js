@@ -4,7 +4,7 @@ export const FOOD_CATEGORIES = ['全部', '早餐早午餐', '便當簡餐', '�
 export const FOOD = [
   { area: "後門", name: "竹香快餐", type: "便當", category: "便當簡餐" },
   { area: "後門", name: "惟克美而美", type: "早餐", category: "早餐早午餐" },
-  { area: "後門", name: "哈堡堡輕食早午餐", type: "早午餐", category: "早餐早午餐" },
+  { area: "後門", name: "哈堡堡輕食早午餐中大店", type: "早午餐", category: "早餐早午餐" },
   { area: "後門", name: "萊姆斯", type: "早餐", category: "早餐早午餐" },
   { area: "後門", name: "達啵廚房 Double 2 Kitchen", type: "簡餐", category: "便當簡餐" },
   { area: "後門", name: "福泉豆花", type: "麵食甜品", category: "麵食小吃" },
@@ -13,7 +13,7 @@ export const FOOD = [
   { area: "後門", name: "街角216", type: "簡餐", category: "便當簡餐" },
   { area: "後門", name: "迷路義麵屋", type: "義大利麵", category: "西式" },
   { area: "後門", name: "白鬍子牛排 中央大學店", type: "牛排", category: "西式" },
-  { area: "後門", name: "馬爾波 Marbo", type: "咖啡簡餐", category: "咖啡飲品" },
+  { area: "後門", name: "馬爾波 Marbo / 義大利麵 / 手工 Pizza", type: "咖啡簡餐", category: "咖啡飲品" },
   { area: "後門", name: "歐姆萊斯", type: "日式", category: "日式" },
   { area: "後門", name: "Daddy's美式餐廳", type: "漢堡", category: "西式" },
   { area: "後門", name: "Sidewalk人行道蔬食", type: "素食", category: "素食" },
