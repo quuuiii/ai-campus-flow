@@ -198,6 +198,7 @@ function score(mode, kind, p, c) {
   else s = c.pct + w * 1.5 + c.queue * 2 + (kind === 'study' || kind === 'homework' ? (5 - p.quiet) * 8 : 0);
   if (c.sticky) s -= 12; // 連續任務留在同一地點，少走冤枉路
   if (c.unconfirmed) s += 60; // 營業時間未確認：有其他選擇時不優先
+  if (mode !== 'naive' && c.spare < 8) s += (8 - c.spare) * 15; // 做完後離下一件事不到 8 分鐘：容易遲到，有其他選擇時不優先
   return s;
 }
 
@@ -240,7 +241,7 @@ function evaluate(t, sl, want, ctx, slotItems) {
     else continue;
     const conf = shops ? null : confirmedHours(p);
     const unconfirmed = !!conf && !conf.some(([a, b]) => arrive >= a && arrive <= b);
-    const c = { place: p, walkIn, walkOut, arrive, queue, qsrc: qe, shops, start, dur, minDur, need, pct, src: cr, moveBuf, sticky: sl.loc === p.id, unconfirmed };
+    const c = { place: p, walkIn, walkOut, arrive, queue, qsrc: qe, shops, start, dur, minDur, need, pct, src: cr, moveBuf, sticky: sl.loc === p.id, unconfirmed, spare: limit - (start + dur) };
     c.score = score(ctx.mode, t.kind, p, c);
     out.push(c);
   }
@@ -378,7 +379,8 @@ export function comparePlans(opt, base) {
     const walk = p.totalWalk, queue = p.items.reduce((a, i) => a + i.queue, 0);
     const meals = p.items.filter((i) => i.task.kind === 'meal' && !i.place.nodata);
     const crowd = meals.length ? Math.round((meals.reduce((a, i) => a + crowdLevel(i.pct), 0) / meals.length) * 10) / 10 : null;
-    return { walk, queue, total: walk + queue, n: p.items.length, crowd };
+    const sl = p.items.filter((i) => i.slack != null).map((i) => i.slack);
+    return { walk, queue, total: walk + queue, n: p.items.length, crowd, minSlack: sl.length ? Math.min(...sl) : null };
   };
   const a = m(opt), b = m(base);
   return { opt: a, base: b, saveWalk: b.walk - a.walk, saveQueue: b.queue - a.queue, saveTotal: b.total - a.total, sameCount: a.n === b.n };

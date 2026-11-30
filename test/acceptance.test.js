@@ -76,3 +76,16 @@ test('解析：晚餐沒寫上午時，「九點到十點」視為晚上並提�
   assert.deepEqual(r.tasks[0].window, [1260, 1320]); assert.equal(r.notes.length, 1);
   assert.equal(parseRequest('八點吃晚餐').tasks[0].at, 20 * 60);
 });
+test('評審示範：午餐後趕下一堂課至少留 8 分鐘（避免遲到），比較表附最少緩衝', async () => {
+  const { demoCourses, JUDGE_TEXT } = await import('../src/data/demo.js');
+  const { parseTasks } = await import('../src/engine/scheduler.js');
+  const tasks = parseTasks(JUDGE_TEXT);
+  for (const mode of ['crowd', 'walk', 'focus']) {
+    const c = { courses: demoCourses(), day: 2, win: { start: 540, end: 1260 }, tasks, order: tasks.map((t) => t.id), overrides: {}, scale: {}, deferred: [], buffer: 5, mode };
+    const p = buildPlan(c);
+    assert.equal(p.items.length, 4, mode);
+    const lunch = p.items.find((i) => i.task.kind === 'meal' && i.slot.hasNext);
+    assert.ok(lunch.slack >= 8, `${mode} 緩衝 ${lunch.slack}`);
+    assert.ok(comparePlans(p, baselinePlan(c)).opt.minSlack >= 8);
+  }
+});

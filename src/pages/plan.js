@@ -92,8 +92,9 @@ function compareCard(c) {
     <table class="cmp"><thead><tr><th></th><th>未最佳化</th><th>目前行程</th><th>差異</th></tr></thead><tbody>
     ${row('步行', c.opt.walk, c.base.walk, c.saveWalk)}${row('排隊', c.opt.queue, c.base.queue, c.saveQueue)}${row('合計', c.opt.total, c.base.total, c.saveTotal)}
     ${c.opt.crowd != null && c.base.crowd != null ? `<tr><th scope="row">用餐地點擁擠度</th><td>${c.base.crowd}/5</td><td>${c.opt.crowd}/5</td><td class="${c.opt.crowd < c.base.crowd ? 'ok' : c.opt.crowd > c.base.crowd ? 'bad' : ''}">${c.opt.crowd < c.base.crowd ? '較不擠' : c.opt.crowd > c.base.crowd ? '較擠' : '相同'}</td></tr>` : ''}
+    ${c.opt.minSlack != null && c.base.minSlack != null ? `<tr><th scope="row">趕下一堂課的最少緩衝</th><td>${c.base.minSlack} 分</td><td>${c.opt.minSlack} 分</td><td class="${c.opt.minSlack > c.base.minSlack ? 'ok' : c.opt.minSlack < c.base.minSlack ? 'bad' : ''}">${c.opt.minSlack > c.base.minSlack ? `多 ${c.opt.minSlack - c.base.minSlack} 分` : c.opt.minSlack < c.base.minSlack ? `少 ${c.base.minSlack - c.opt.minSlack} 分` : '相同'}</td></tr>` : ''}
     <tr><th scope="row">排入任務</th><td>${c.base.n} 項</td><td>${c.opt.n} 項</td><td>${c.opt.n - c.base.n > 0 ? `多排入 ${c.opt.n - c.base.n} 項` : c.opt.n < c.base.n ? `少 ${c.base.n - c.opt.n} 項` : '相同'}</td></tr></tbody></table>
-    <p class="note">估算依據：「未最佳化」＝照你輸入的順序、每件事去步行最近且營業中的地點、不考慮人潮。兩邊用同一套估計：步行分鐘來自團隊在 Google 地圖查的時間（查不到的為預估）；排隊分鐘有 3 筆以上實際回報時用回報中位數，否則依擁擠度換算團隊經驗值。這是預估，不是實際量測的節省時間。「避開人潮」模式可能多走幾分鐘換比較不擠的地點；想以總時間為優先請選「最短步行」。</p></details>`;
+    <p class="note">估算依據：「未最佳化」＝照你輸入的順序、每件事去步行最近且營業中的地點、不考慮人潮。兩邊用同一套估計：步行分鐘來自團隊在 Google 地圖查的時間（查不到的為預估）；排隊分鐘有 3 筆以上實際回報時用回報中位數，否則依擁擠度換算團隊經驗值。這是預估，不是實際量測的節省時間。最佳化會避開人潮，也會避免做完後離下一堂課不到 8 分鐘，所以可能多走幾分鐘；合計時間不一定比較少。</p></details>`;
 }
 
 const classBlock = (c) => `<div class="blk" style="border-left:4px solid var(--c${c.color},#2f6fed)"><time>${esc(c.start)}–${esc(c.end)}</time><span><b>${esc(c.name)}</b>${c.building ? `<small> · ${esc(BUILDINGS[c.building])}</small>` : ''}</span><i class="tag">上課</i></div>`;
