@@ -52,7 +52,7 @@ test('predictCrowd：模型 ready 才回傳 source=model，且附評估數字；
   const rep = modelReport(good);
   const row = rep.rows.find((r) => r.place.id === 'backdoor');
   assert.equal(row.status, 'ready', JSON.stringify({ ...row, place: undefined }));
-  const p = predictCrowd(place, 780, good, 2); assert.equal(p.source, 'model'); assert.match(p.note, /MAE/);
+  const p = predictCrowd(place, 780, good, 2); assert.equal(p.source, 'model'); assert.match(p.note, /平均誤差 [0-9.]+ 級/);
   assert.notEqual(modelReport([]).mode, 'model');
   assert.equal(modelReport([]).mode, 'demo');
   assert.notEqual(predictCrowd(place, 780, [], 2).source, 'model');
