@@ -7,7 +7,7 @@ import { FOOD_HOURS, hoursToday } from '../src/data/foodHours.js';
 test('營業時間只對應清單內的店家，每週 7 天，萊姆斯沒有資料', () => {
   const names = new Set([...FOOD.map((f) => f.name), ...CAMPUS_LOCATIONS.map((l) => l.name)]);
   for (const [n, h] of Object.entries(FOOD_HOURS)) { assert.ok(names.has(n), n); assert.equal(h.days.length, 7, n); }
-  assert.equal(Object.keys(FOOD_HOURS).length, 19);
+  assert.equal(Object.keys(FOOD_HOURS).length, 31);
   assert.equal(FOOD_HOURS['萊姆斯'], undefined);
   assert.equal(hoursToday('萊姆斯'), null);
 });
@@ -25,4 +25,13 @@ test('第二批營業時間', () => {
   assert.equal(hoursToday('Backdoor Café', new Date('2026-11-30T05:00:00Z')).text, '今天休息'); // 週一
   assert.equal(hoursToday('Louisa Coffee 路易莎咖啡', new Date('2026-11-30T01:00:00Z')).open, true); // 週一 09:00
   assert.ok(!FOOD.some((f) => /路易莎|Louisa/.test(f.name)));
+});
+test('宵夜街跨午夜營業', () => {
+  const d = (iso) => new Date(iso);
+  assert.equal(hoursToday('無敵蛋餅', d('2026-11-30T12:00:00Z')).open, true); // 週一 20:00
+  assert.equal(hoursToday('無敵蛋餅', d('2026-11-30T17:00:00Z')).open, true); // 週二 01:00（週一延續）
+  assert.equal(hoursToday('無敵蛋餅', d('2026-11-30T18:00:00Z')).open, false); // 週二 02:00
+  assert.equal(hoursToday('無敵蛋餅', d('2026-12-05T16:30:00Z')).open, false); // 週日 00:30：週六休息，沒有延續
+  assert.equal(hoursToday('無敵蛋餅', d('2026-11-30T12:00:00Z')).text, '19:00–隔天 01:30');
+  assert.equal(hoursToday('霸王香雞排', d('2026-11-30T16:30:00Z')).open, true); // 週二 00:30
 });

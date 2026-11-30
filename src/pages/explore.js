@@ -50,7 +50,7 @@ function locList() {
 function foodPane(area) {
   const all = FOOD.filter((f) => f.area === area);
   return `<section class="card"><div class="card-h"><h2>${ic('meal')}${area}美食 <small>${all.length} 間</small></h2></div>
-    <div class="banner warn" style="margin-bottom:12px">${ic('warn', 18)}<div>名單來自歷史資料。營業時間由團隊從 Google 地圖抄錄（2026-11-29），<b>沒有標示的店家營業時間未確認</b>；不提供價格或評價，請以店家最新公告為準。</div></div>
+    <div class="banner warn" style="margin-bottom:12px">${ic('warn', 18)}<div>名單來自歷史資料。營業時間由團隊從 Google 地圖抄錄（2026-11），<b>沒有標示的店家營業時間未確認</b>；不提供價格或評價，請以店家最新公告為準。</div></div>
     <label class="f"><span class="sr">搜尋店家</span><input id="foodQ" type="search" placeholder="搜尋店名或類型" aria-label="搜尋店名或類型" value="${esc(q.food)}"></label>
     <div class="chips" role="group" aria-label="料理分類">${FOOD_CATEGORIES.map((c) => `<button data-fcat="${c}" aria-pressed="${q.fcat === c}">${c}</button>`).join('')}</div>
     <div id="foodList" data-area="${area}"></div></section>`;
